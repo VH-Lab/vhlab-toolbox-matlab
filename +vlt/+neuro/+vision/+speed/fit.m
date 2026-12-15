@@ -54,8 +54,12 @@ end;
 SF = SF(:); TF = TF(:); R = R(:); % Make them column vectors
 
 % Define constraints on the fit
-Upper = [2*max(R); 3; max_xi; 4; 4; max(SF); max(TF)];
-Lower = [0; -3; min_xi; 0.1; 0.1; min(SF); min(TF)];
+% vlt.neuro.vision.speed.tuningfunc uses log10 (it used natural logarithms
+% before December 2026). The limits of sigma_sf and sigma_tf are divided by
+% log(10), which makes the search space the same as it was; the other
+% parameters do not depend on the base of the logarithm.
+Upper = [2*max(R); 3; max_xi; 4/log(10); 4/log(10); max(SF); max(TF)];
+Lower = [0; -3; min_xi; 0.1/log(10); 0.1/log(10); min(SF); min(TF)];
 
 zeta_rand = (Upper(2) - Lower(2)).*rand(10,1) + Lower(2); % Generate an array of 10 random values for fitting
 xi_rand = (Upper(3) - Lower(3)).*rand(10,1) + Lower(3); % Generate an array of 10 random values for fitting
