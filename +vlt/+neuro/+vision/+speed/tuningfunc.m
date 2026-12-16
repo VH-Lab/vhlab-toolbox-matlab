@@ -52,6 +52,12 @@ function R = tuningfunc(SF,TF,P)
 %    figure;
 %    speed.plottuning(SF,TF,R);
 %
+%  Logarithms are base 10, as in Priebe et al. 2006 and in
+%  vis.speed.tuningfunc of NDIcalc-vis-matlab. Before December 2026 this
+%  function used natural logarithms. A curve of that version is the same
+%  curve here with sigma_sf and sigma_tf divided by log(10); A, zeta, xi,
+%  sf0 and tf0 are unchanged.
+%
 %  See: Priebe et al. 2006
 %
 [m,n] = size(SF);
@@ -67,9 +73,9 @@ tf0 = P(7);
 SF = SF(:);
 TF = TF(:); % Make them column vectors
         
-logtfpsf = xi * (log(SF)-log(sf0)) + log(tf0);
+logtfpsf = xi * (log10(SF)-log10(sf0)) + log10(tf0);
         
-R = A * exp( (-(log(SF)-log(sf0)).^2) / (2*sigma_sf*sigma_sf) ) .* ...
-	( exp( -(log(TF)-logtfpsf).^2 ./ (2.*(sigma_tf+zeta*(log(TF)-logtfpsf)).^2) ) - exp(-1/(zeta.^2)));
+R = A * exp( (-(log10(SF)-log10(sf0)).^2) / (2*sigma_sf*sigma_sf) ) .* ...
+	( exp( -(log10(TF)-logtfpsf).^2 ./ (2.*(sigma_tf+zeta*(log10(TF)-logtfpsf)).^2) ) - exp(-1/(zeta.^2)));
         
 R = reshape(R,m,n); % Return the same shape as input
