@@ -72,16 +72,17 @@ while ~feof(fid)
 				param = matlab.lang.makeValidName(nextline(1:c(1)-1));
 				value = nextline(c(1)+1:end);
                 value = value(value<=127);
-				try
-					eval([value ';']);
+				% Plain numbers (e.g., VERSION:3.0) are stored as numbers; everything
+				% else is stored as text. Values are never evaluated as MATLAB code:
+				% evaluating them broke on empty-looking values such as Apple's
+				% 'N:;;;;' for company cards, and would run any command in a note.
+				if ~isempty(regexp(value,'^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$','once'))
+					myvalue = str2double(value);
+				else
 					myvalue = value;
-				catch
-					value = strrep(value,'''','''''');
-					myvalue = ['''' value ''''];
 				end
-				%['v_here(1).' param ' = ' myvalue ';'];
 				if ~strcmpi(param, 'end')
-					eval(['v_here(1).' param ' = ' myvalue ';']);
+					v_here(1).(param) = myvalue;
 				end
 			else % multi-line
 				try
