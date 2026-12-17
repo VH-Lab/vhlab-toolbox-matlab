@@ -99,6 +99,69 @@ classdef vcard2matTest < matlab.unittest.TestCase
             testCase.verifyEqual(v_jane.NOTE, expectedNote, 'Multi-line NOTE field was not parsed correctly.');
         end
 
+        function testValuesAreNotEvaluated(testCase)
+            % Values that happen to be valid MATLAB code must be stored as text.
+            % Apple Contacts exports company cards with an empty name, 'N:;;;;',
+            % which previously caused an "Invalid expression" error.
+            vcfFile = fullfile(testCase.tempDir, 'company.vcf');
+            vcfContent = {
+                'BEGIN:VCARD'
+                'VERSION:3.0'
+                'N:;;;;'
+                'FN:A&L Plumbing'
+                'ORG:A&L Plumbing;'
+                'NOTE:close all'
+                'BDAY:1980-05-12'
+                'X-ABShowAs:COMPANY'
+                'END:VCARD'
+            };
+            fid = fopen(vcfFile, 'w');
+            for i = 1:numel(vcfContent)
+                fprintf(fid, '%s\r\n', vcfContent{i});
+            end
+            fclose(fid);
+
+            v = vlt.file.vcard2mat(vcfFile);
+
+            testCase.verifyEqual(numel(v), 1, 'Should parse one vCard.');
+            testCase.verifyEqual(v{1}.VERSION, 3.0, 'VERSION should be numeric.');
+            testCase.verifyEqual(v{1}.N, ';;;;', 'Empty N field should be kept as text.');
+            testCase.verifyEqual(v{1}.FN, 'A&L Plumbing', 'FN field is incorrect.');
+            testCase.verifyEqual(v{1}.NOTE, 'close all', 'NOTE should be kept as text, not run.');
+            testCase.verifyEqual(v{1}.BDAY, '1980-05-12', 'BDAY should be kept as text.');
+        end
+
+        function testAccentedLettersAreKept(testCase)
+            % Accented letters should be kept; only invisible formatting
+            % characters (here the left-to-right mark U+200E) are removed.
+            vcfFile = fullfile(testCase.tempDir, 'accents.vcf');
+            accentedName = ['Sj' char(246) 'str' char(246) 'm/Watt Family'];
+            vcfContent = {
+                'BEGIN:VCARD'
+                'VERSION:3.0'
+                ['N:Sj' char(246) 'str' char(246) 'm;Ren' char(233) ';;;']
+                ['X-PHONETIC-ORG:' accentedName char(8206)]
+                ['ADR;type=HOME:;;12 Rue de l''' char(201) 'glise;Montr' char(233) 'al;QC;H2X 1Y4;Canada']
+                'END:VCARD'
+            };
+            fid = fopen(vcfFile, 'w', 'n', 'UTF-8');
+            for i = 1:numel(vcfContent)
+                fprintf(fid, '%s\r\n', vcfContent{i});
+            end
+            fclose(fid);
+
+            v = vlt.file.vcard2mat(vcfFile);
+
+            testCase.verifyEqual(numel(v), 1, 'Should parse one vCard.');
+            testCase.verifyEqual(v{1}.N, ['Sj' char(246) 'str' char(246) 'm;Ren' char(233) ';;;'], ...
+                'Accented letters in N should be kept.');
+            testCase.verifyEqual(v{1}.X_PHONETIC_ORG, accentedName, ...
+                'Accented letters should be kept and the left-to-right mark removed.');
+            testCase.verifyEqual(v{1}.ADR{1}.data, ...
+                [';;12 Rue de l''' char(201) 'glise;Montr' char(233) 'al;QC;H2X 1Y4;Canada'], ...
+                'Accented letters in an address should be kept.');
+        end
+
         function testNonExistentFile(testCase)
             % Test that the function errors gracefully for a non-existent file
             nonExistentFile = fullfile(testCase.tempDir, 'no_such_file.vcf');
@@ -133,6 +196,7 @@ classdef vcard2matTest < matlab.unittest.TestCase
 
             % Verify it contains the expected text
             testCase.verifyTrue(contains(noteStr, 'This contains unicode formatting char'), 'Note content mismatch.');
+            testCase.verifyFalse(any(noteStr == char(8206)), 'The left-to-right mark should be removed.');
         end
     end
 end
