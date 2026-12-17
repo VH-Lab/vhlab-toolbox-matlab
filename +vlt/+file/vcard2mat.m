@@ -17,7 +17,7 @@ function v = vcard2struct(vcardfile)
 
 v = {};
 
-fid = fopen(vcardfile);
+fid = fopen(vcardfile,'r','n','UTF-8');
 if fid<0
 	error(['Could not open file ' vcardfile '.']);
 end
@@ -71,7 +71,7 @@ while ~feof(fid)
 			elseif firstc<firstd % single line
 				param = matlab.lang.makeValidName(nextline(1:c(1)-1));
 				value = nextline(c(1)+1:end);
-                value = value(value<=127);
+                value = vcardRemoveFormatChars(value);
 				% Plain numbers (e.g., VERSION:3.0) are stored as numbers; everything
 				% else is stored as text. Values are never evaluated as MATLAB code:
 				% evaluating them broke on empty-looking values such as Apple's
@@ -101,7 +101,7 @@ while ~feof(fid)
 					value = here{i}(e(1)+1:end);
                         param = here{i}(1:e(1)-1);
                     end
-                    value = value(value<=127);
+                    value = vcardRemoveFormatChars(value);
 					value = strrep(value,'''','''''');
 					param = matlab.lang.makeValidName(param);
 					if isfield(s,param)
@@ -112,7 +112,7 @@ while ~feof(fid)
 					eval(['s(1).' param '{N+1}=' ''''  value '''' ';']);
 				end
 				value = nextline(c(1)+1:end);
-                value = value(value<=127);
+                value = vcardRemoveFormatChars(value);
 				value = strrep(value,'''','''''');
 				eval(['s.data = ' '''' value '''' ';']);
 				if ~isempty(here)
@@ -130,3 +130,20 @@ while ~feof(fid)
 end
 
 fclose(fid);
+
+
+function out = vcardRemoveFormatChars(s)
+% VCARDREMOVEFORMATCHARS - remove invisible Unicode formatting characters
+%
+% OUT = VCARDREMOVEFORMATCHARS(S)
+%
+% Removes invisible formatting characters that Apple Contacts and other programs
+% can leave in vCard text, such as the left-to-right mark (U+200E), zero-width
+% spaces and joiners (U+200B-U+200D), directional marks and embeddings
+% (U+200F, U+202A-U+202E, U+2066-U+2069), word joiners (U+2060-U+2064),
+% the byte-order mark (U+FEFF) and the soft hyphen (U+00AD). Accented and other
+% non-ASCII letters, such as o with umlaut, are kept.
+
+out = s;
+dropChars = [173, 8203:8207, 8234:8238, 8288:8292, 8294:8297, 65279];
+out(ismember(double(out), dropChars)) = [];
