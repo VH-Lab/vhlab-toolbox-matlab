@@ -16,8 +16,8 @@ function addresslabels2pdf(labels, varargin)
 % first_label_X (1.5025)      | The location of the first label in Y
 % dX (2.75)                   | Offset between columns (center-to-center)
 % dY (1)                      | Offset between rows (center-to-center)
-% ncolumns (10)               | Number of columns per sheet
-% nrows (3)                   | Number of rows per sheet
+% ncolumns (3)                | Number of columns per sheet
+% nrows (10)                  | Number of rows per sheet
 %                             |   (These are for Avery Labels 8160)
 % fontsize (13)               | Fontsize to use
 
@@ -62,6 +62,7 @@ for i=1:numel(labels),
 		first_label_Y+(pos_y-1)*dY,  ...
 		labels{i}, ...
 		'fontsize',fontsize,...
+		'interpreter','none',...
 		'horizontalalignment','center',...
 		'verticalalignment','middle');
 

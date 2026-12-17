@@ -40,6 +40,9 @@ for i=1:numel(vcarddata),
 	if isfield(vcarddata{i},matlab.lang.makeValidName(VFLAG)),
 		% include it
 		v_here{1} = getfield(vcarddata{i},matlab.lang.makeValidName(ADDRESSTITLELINE));
+		if ischar(v_here{1}),
+			v_here{1} = vcardUnescape(v_here{1});
+		end;
 		foundaddress = 0;
 		fn = fieldnames(vcarddata{i});
 		for j=1:numel(fn),
@@ -49,7 +52,9 @@ for i=1:numel(vcarddata),
 					for k=1:numel(addrfield),
 						if isfield(addrfield{k},'type'),
 							if any(strcmp(ADDRESS_TYPE, addrfield{k}.type)),
-								addlines = split(addrfield{k}.data,';');
+								% split on ';' but not on an escaped '\;', then undo vCard escapes
+								addlines = regexp(addrfield{k}.data,'(?<!\\);','split')';
+								addlines = cellfun(@vcardUnescape, addlines, 'UniformOutput', false);
 								nonemptylines = [];
 								for l=1:numel(addlines),
 									if ~isempty(addlines{l}),
@@ -78,3 +83,30 @@ for i=1:numel(vcarddata),
 		end;
 	end
 end
+
+
+function out = vcardUnescape(s)
+% VCARDUNESCAPE - undo vCard text escapes so a value can be printed
+%
+% OUT = VCARDUNESCAPE(S)
+%
+% Converts the vCard escapes '\,' '\;' and '\\' to the plain characters, and
+% an escaped line break '\n' to ', ' so that each address part stays on one
+% label line.
+
+out = '';
+i = 1;
+while i <= numel(s),
+	if s(i)=='\' && i<numel(s),
+		nextChar = s(i+1);
+		if nextChar=='n' || nextChar=='N',
+			out = [out ', '];
+		else,
+			out = [out nextChar];
+		end;
+		i = i + 2;
+	else,
+		out = [out s(i)];
+		i = i + 1;
+	end;
+end;
