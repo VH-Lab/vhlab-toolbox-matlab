@@ -42,6 +42,13 @@ classdef vcarddata2addresslabelsTest < matlab.unittest.TestCase
                 'END:VCARD'
                 'BEGIN:VCARD'
                 'VERSION:3.0'
+                'N:Moe;Pat;;;'
+                'FN:Pat Moe'
+                'X-PHONETIC-ORG:Pat Moe'
+                'ADR;type=HOME:;;800 Indiana St\\, Apt 485;San Francisco;CA;94107;USA'
+                'END:VCARD'
+                'BEGIN:VCARD'
+                'VERSION:3.0'
                 'N:Poe;Sam;;;'
                 'FN:Sam Poe'
                 'ADR;type=HOME:;;1 Elm St;Boston;MA;02101;USA'
@@ -56,13 +63,15 @@ classdef vcarddata2addresslabelsTest < matlab.unittest.TestCase
             v = vlt.file.vcard2mat(vcfFile);
             labels = vlt.office.vcarddata2addresslabels(v);
 
-            % the third card has no X-PHONETIC-ORG field, so it gets no label
-            testCase.verifyEqual(numel(labels), 2, 'Should make two labels.');
+            % the last card has no X-PHONETIC-ORG field, so it gets no label
+            testCase.verifyEqual(numel(labels), 3, 'Should make three labels.');
 
             testCase.verifyEqual(labels{1}, {'Doe Family'; '425 Main Street, Unit 1002'; ...
                 'Evanston IL 60201'; 'USA'}, 'Escaped comma should become a plain comma.');
             testCase.verifyEqual(labels{2}, {'Jane Roe'; '6800 Georgia Ave NW, Apt 629'; ...
                 'Washington DC 20012'; 'USA'}, 'Escaped line break should become a comma.');
+            testCase.verifyEqual(labels{3}, {'Pat Moe'; '800 Indiana St, Apt 485'; ...
+                'San Francisco CA 94107'; 'USA'}, 'Doubled backslash should also become a plain comma.');
         end
     end
 end

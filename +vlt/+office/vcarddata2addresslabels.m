@@ -90,21 +90,28 @@ function out = vcardUnescape(s)
 %
 % OUT = VCARDUNESCAPE(S)
 %
-% Converts the vCard escapes '\,' '\;' and '\\' to the plain characters, and
-% an escaped line break '\n' to ', ' so that each address part stays on one
-% label line.
+% Converts the vCard escapes '\,' and '\;' to the plain characters, and an
+% escaped line break '\n' to ', ' so that each address part stays on one
+% label line. A run of backslashes counts as one escape ('\\,' gives ',').
 
 out = '';
 i = 1;
 while i <= numel(s),
-	if s(i)=='\' && i<numel(s),
-		nextChar = s(i+1);
-		if nextChar=='n' || nextChar=='N',
-			out = [out ', '];
-		else,
-			out = [out nextChar];
+	if s(i)=='\',
+		% skip the whole run of backslashes, then handle the escaped character
+		j = i;
+		while j<=numel(s) && s(j)=='\',
+			j = j + 1;
 		end;
-		i = i + 2;
+		if j<=numel(s),
+			nextChar = s(j);
+			if nextChar=='n' || nextChar=='N',
+				out = [out ', '];
+			else,
+				out = [out nextChar];
+			end;
+		end;
+		i = j + 1;
 	else,
 		out = [out s(i)];
 		i = i + 1;
