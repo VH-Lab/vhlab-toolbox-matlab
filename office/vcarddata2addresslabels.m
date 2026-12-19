@@ -1,4 +1,4 @@
-function v = vcarddata2addresslabels(vcarddata, varargin)
+function v = vcarddata2addresslabels(vcarddata, options)
 % VCARD2LABELS - convert a VCARD file to a structure of label content
 %
 % V = VCARD2LABELS(VCARDDATA, ...)
@@ -8,7 +8,8 @@ function v = vcarddata2addresslabels(vcarddata, varargin)
 % of strings V. Each line of the address is a cell entry in the 2nd dimension
 % of V (for example, V{i}{2} is the 2nd line of the ith address.
 %
-% This function also accepts name/value pairs that modify the default behavior:
+% This function also accepts name/value pairs that modify the default behavior
+% (names are not case-sensitive):
 % Parameter (Default)      | Description
 % --------------------------------------------------------------------------
 % VFLAG ('X-PHONETIC-ORG') | If this field is present, then the card should
@@ -28,10 +29,18 @@ function v = vcarddata2addresslabels(vcarddata, varargin)
 %
 
 
-VFLAG = 'X-PHONETIC-ORG';
-ADDRESSTITLELINE = 'X-PHONETIC-ORG';
-ADDRESS = 'ADR';
-ADDRESS_TYPE = 'HOME';
+arguments
+	vcarddata cell
+	options.VFLAG (1,:) char = 'X-PHONETIC-ORG'
+	options.ADDRESSTITLELINE (1,:) char = 'X-PHONETIC-ORG'
+	options.ADDRESS (1,:) char = 'ADR'
+	options.ADDRESS_TYPE (1,:) char = 'HOME'
+end
+
+VFLAG = options.VFLAG;
+ADDRESSTITLELINE = options.ADDRESSTITLELINE;
+ADDRESS = options.ADDRESS;
+ADDRESS_TYPE = options.ADDRESS_TYPE;
 
 v = {};
 
