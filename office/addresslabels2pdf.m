@@ -25,7 +25,7 @@ function addresslabels2pdf(labels, options)
 %                             |   (These are for Avery Labels 5160/8160:
 %                             |    0.5" top margin, 0.1875" left margin,
 %                             |    2.625" x 1" labels, 0.125" column gap)
-% fontsize (13)               | Fontsize to use
+% fontsize (12)               | Fontsize to use
 % pageWidth (8.5)             | Width of the sheet
 % pageHeight (11)             | Height of the sheet
 %
@@ -43,7 +43,7 @@ arguments
 	options.dY (1,1) double = 1
 	options.ncolumns (1,1) double {mustBeInteger, mustBePositive} = 3
 	options.nrows (1,1) double {mustBeInteger, mustBePositive} = 10
-	options.fontsize (1,1) double {mustBePositive} = 13
+	options.fontsize (1,1) double {mustBePositive} = 12
 	options.pageWidth (1,1) double {mustBePositive} = 8.5
 	options.pageHeight (1,1) double {mustBePositive} = 11
 end
