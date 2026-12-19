@@ -1,80 +1,114 @@
-function addresslabels2pdf(labels, varargin)
+function addresslabels2pdf(labels, options)
 % ADDRESSLABELS2PDF - print address labels to a set of PDFs following a template
 %
 % ADDRESSLABELS2PDF(LABELS, ...)
 %
-% This prints address labels LABELS to many pieces of figure 'paper'. 
+% This prints address labels LABELS to many pieces of figure 'paper'.
 % It follows the template described below. LABELS{i}{:} is a cell
 % array that contains each line of text for each label.
-%  
-% This function accepts name/value pairs that modify its default behavior:
+%
+% One PDF is written per sheet, named Label_Page00001.pdf, Label_Page00002.pdf, ...
+% Print the PDFs at "Actual size" (100%), not "Fit to page", or the
+% labels will be shifted.
+%
+% This function accepts name/value pairs that modify its default behavior.
+% All distances are in inches, measured from the top-left corner of the sheet.
 %
 % Parameter (default)         | Description
 % -------------------------------------------------------------------------
-% units ('inches')            | The units to use
-% first_label_Y (1.0)         | The location of the first label in X
-% first_label_X (1.5025)      | The location of the first label in Y
+% first_label_X (1.5)         | The location of the center of the first label in X
+% first_label_Y (1.0)         | The location of the center of the first label in Y
 % dX (2.75)                   | Offset between columns (center-to-center)
 % dY (1)                      | Offset between rows (center-to-center)
 % ncolumns (3)                | Number of columns per sheet
 % nrows (10)                  | Number of rows per sheet
-%                             |   (These are for Avery Labels 8160)
+%                             |   (These are for Avery Labels 5160/8160:
+%                             |    0.5" top margin, 0.1875" left margin,
+%                             |    2.625" x 1" labels, 0.125" column gap)
 % fontsize (13)               | Fontsize to use
+% pageWidth (8.5)             | Width of the sheet
+% pageHeight (11)             | Height of the sheet
+%
+% Example:
+%    addresslabels2pdf({{'Name','1 Main St','Town MA 01234','USA'}}, ...
+%        'first_label_Y', 1.05);
+%
+% See also: VCARDDATA2ADDRESSLABELS
 
-units = 'inches';
-first_label_Y = 1.0;
-first_label_X = 1.5025;
-dX = 2.75;
-dY = 1;
-ncolumns = 3;
-nrows = 10;
-fontsize = 13;
+arguments
+	labels cell
+	options.first_label_X (1,1) double = 1.5
+	options.first_label_Y (1,1) double = 1.0
+	options.dX (1,1) double = 2.75
+	options.dY (1,1) double = 1
+	options.ncolumns (1,1) double {mustBeInteger, mustBePositive} = 3
+	options.nrows (1,1) double {mustBeInteger, mustBePositive} = 10
+	options.fontsize (1,1) double {mustBePositive} = 13
+	options.pageWidth (1,1) double {mustBePositive} = 8.5
+	options.pageHeight (1,1) double {mustBePositive} = 11
+end
 
+labelsPerPage = options.nrows*options.ncolumns;
+f = [];
 figurecount = 0;
 
-for i=1:numel(labels),
-	if mod(i-1,nrows*ncolumns)==0, % need new figure
-
-		if figurecount>0, % save the current figure
-			p = get(f,'position');
-			set(f,'position',[0 0 8.5 11]);
-			axis([0 8.5 0 11]);
-			set(f,'resize','off');
-			saveas(f,[get(f,'tag') '.pdf']);
-			set(f,'position',p);
+for i=1:numel(labels)
+	if mod(i-1,labelsPerPage)==0 % need new figure
+		if ~isempty(f)
+			savePage(f);
 		end
-
 		figurecount = figurecount + 1;
-		f = figure;
-		set(f,'units',units,'PaperPosition',[0 0 8.5 11],'tag',['Label_Page' sprintf('%0.5d',figurecount)],'resize','off');
-		ax=axes('units',units,'position',[0 0 8.5 11],'ydir','reverse');
-		axes(ax);
-	end;
+		[f,ax] = newPage(figurecount, options);
+	end
 
-	pos = i-(figurecount-1)*nrows*ncolumns;
+	pos = i-(figurecount-1)*labelsPerPage;
 
 	% number down first
-	pos_y = 1 + mod(pos-1,nrows);
-	pos_x = ceil(pos/nrows);
+	pos_y = 1 + mod(pos-1,options.nrows);
+	pos_x = ceil(pos/options.nrows);
 
-	hold on;
-	t=text(first_label_X+(pos_x-1)*dX, ...
-		first_label_Y+(pos_y-1)*dY,  ...
-		labels{i}, ...
-		'fontsize',fontsize,...
+	labelLines = labels{i};
+	if ~isempty(labelLines)
+		labelLines{1} = strip(labelLines{1},char(39));
+	end
+	text(ax, options.first_label_X+(pos_x-1)*options.dX, ...
+		options.first_label_Y+(pos_y-1)*options.dY,  ...
+		labelLines, ...
+		'fontsize',options.fontsize,...
+		'fontunits','points',...
 		'interpreter','none',...
 		'horizontalalignment','center',...
 		'verticalalignment','middle');
+end
 
-	axis([0 8.5 0 11]);
+if ~isempty(f)
+	savePage(f);
+end
 
-end;
+end % addresslabels2pdf
 
-p = get(f,'position');
-set(f,'position',[0 0 8.5 11]);
-axis([0 8.5 0 11]);
-set(f,'resize','off');
-saveas(f,[get(f,'tag') '.pdf']);
-set(f,'position',p);
+function [f,ax] = newPage(figurecount, options)
+% NEWPAGE - make a figure whose printed page maps data units to inches
+%
+% The axes fill the whole figure (normalized units), and the figure is
+% printed onto a page of exactly pageWidth x pageHeight inches. Because
+% the mapping does not depend on the on-screen size of the figure (which
+% the operating system may clamp to fit the screen), data coordinate
+% (x,y) prints exactly x inches from the left and y inches from the top.
+	f = figure('tag',['Label_Page' sprintf('%0.5d',figurecount)], ...
+		'color','w', 'InvertHardcopy','off');
+	set(f,'PaperUnits','inches', ...
+		'PaperSize',[options.pageWidth options.pageHeight], ...
+		'PaperPositionMode','manual', ...
+		'PaperPosition',[0 0 options.pageWidth options.pageHeight]);
+	ax = axes('parent',f,'units','normalized','position',[0 0 1 1], ...
+		'ydir','reverse','visible','off', ...
+		'xlim',[0 options.pageWidth],'ylim',[0 options.pageHeight], ...
+		'xlimmode','manual','ylimmode','manual');
+	hold(ax,'on');
+end % newPage
 
-
+function savePage(f)
+% SAVEPAGE - write the figure to a PDF named after its tag
+	saveas(f,[get(f,'tag') '.pdf']);
+end % savePage
