@@ -8,8 +8,9 @@ function addresslabels2pdf(labels, options)
 % array that contains each line of text for each label.
 %
 % One PDF is written per sheet, named Label_Page00001.pdf, Label_Page00002.pdf, ...
-% Print the PDFs at "Actual size" (100%), not "Fit to page", or the
-% labels will be shifted.
+% Print the PDFs at "Actual size" (100%), not "Fit to page" or any other
+% scaling option, or the labels will be shifted. The function issues a
+% warning with this reminder after it writes the PDFs.
 %
 % This function accepts name/value pairs that modify its default behavior.
 % All distances are in inches, measured from the top-left corner of the sheet.
@@ -83,6 +84,15 @@ end
 
 if ~isempty(f)
 	savePage(f);
+end
+
+if figurecount>0
+	warning('vlt:office:addresslabels2pdf:printScale', ...
+		['Wrote %d label sheet(s): Label_Page00001.pdf to Label_Page%0.5d.pdf.\n' ...
+		'When printing, set the scale to Actual size / 100%%. Do NOT use ' ...
+		'"Fit to page", "Scale to fit", "Shrink oversized pages" or any other ' ...
+		'scaling option, or the labels will not line up with the sheet.'], ...
+		figurecount, figurecount);
 end
 
 end % addresslabels2pdf
