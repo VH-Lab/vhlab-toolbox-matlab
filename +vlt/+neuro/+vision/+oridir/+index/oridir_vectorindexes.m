@@ -20,7 +20,7 @@ function vi = oridir_vectorindexes(respstruct)
 % Field                           | Description
 % ----------------------------------------------------------------------------------------
 % ot_HotellingT2_p                |   Hotelling's T^2 test of orientation vector data
-% ot_pref                         |   Angle preference in orientation space
+% ot_pref                         |   Angle preference in orientation space (degrees, in [0, 180))
 % ot_circularvariance             |   Magnitude of response in orientation space (see Ringach et al. 2002)
 % ot_index                        |   Orientation index ( (pref-orth)/pref) )
 % tuning_width                    |   Vector tuning width (see help vlt.neuro.vision.oridir.index.compute_tuningwidth)
@@ -87,7 +87,8 @@ if size(allresps,1)>0,
 	% in orientation space
 	vecresp_ot = (allresps*transpose(exp(sqrt(-1)*2*mod(angles*pi/180,pi))));
 	[h2,vi.ot_HotellingT2_p]=vlt.stats.hotellingt2test([real(vecresp_ot) imag(vecresp_ot)],[0 0]);
-	vi.ot_pref = mod(180/pi*angle(mean(vecresp_ot)),180);
+	% the vector is in doubled-angle space, so halve its angle to get back to degrees of orientation
+	vi.ot_pref = mod(180/pi*angle(mean(vecresp_ot))/2,180);
 	%vecotmag = abs(mean(vecresp));
 
 	if hasdirection,
